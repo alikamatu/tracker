@@ -33,17 +33,22 @@ export async function verifyPassphrase(input: string): Promise<boolean> {
   const trimmed = input.trim();
   if (!trimmed) return false;
 
-  const rawHash = (
+  const rawEnv = (
     process.env.APP_PASSPHRASE_HASH ||
     process.env.APP_PASSPHRASE ||
     "ao07"
-  ).replace(/\\\$/g, "$");
+  ).trim();
 
-  if (
+  const rawHash = rawEnv.startsWith("base64:")
+    ? Buffer.from(rawEnv.slice("base64:".length), "base64").toString("utf8")
+    : rawEnv.replace(/\\\$/g, "$");
+
+  const usedBcrypt =
     rawHash.startsWith("$2a$") ||
     rawHash.startsWith("$2b$") ||
-    rawHash.startsWith("$2y$")
-  ) {
+    rawHash.startsWith("$2y$");
+
+  if (usedBcrypt) {
     return bcrypt.compare(trimmed, rawHash);
   }
 
